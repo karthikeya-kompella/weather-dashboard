@@ -1,116 +1,118 @@
 # Weather Dashboard
 
-A modern, responsive weather dashboard that fetches real-time weather data from OpenWeatherMap API. Built with React, TypeScript, and Node.js/Express.
+A full-stack weather app: search any city (or use your location) to see current
+conditions, a daily forecast and interactive charts. React + TypeScript
+frontend, Node.js + Express backend that proxies and caches the
+OpenWeatherMap API.
+
+---
 
 ## Features
 
-- 🌍 **Real-time Weather Data** - Current conditions, hourly, and 7-day forecast
-- 📍 **Location Search** - Find weather for any city worldwide
-- 📊 **Interactive Charts** - Visualize temperature and precipitation trends
-- 🎨 **Responsive Design** - Works seamlessly on desktop, tablet, and mobile
-- 🌙 **Dark Mode** - Easy on the eyes with automatic theme switching
-- 💾 **Local Storage** - Save favorite locations
-- ⚡ **Fast & Optimized** - Caching and lazy loading for performance
-- 🔄 **Auto-refresh** - Updates weather data at regular intervals
+- **City search** with autocomplete (OpenWeatherMap geocoding)
+- **Your location** on first load via the browser's geolocation API
+- **Current weather** — temperature, feels-like, humidity, pressure, wind,
+  visibility, cloud cover, sunrise and sunset
+- **Daily forecast** — min / max temperature and rain chance per day, aggregated
+  from OpenWeatherMap's 5-day, 3-hour forecast
+- **Charts** — next 72 hours: temperature trend (line) and humidity / precipitation (bars)
+- **Dark / light theme** toggle
+- **Auto-refresh** of current conditions every 5 minutes
+- Responsive layout for desktop and mobile
+
+## Architecture
+
+```
+React (TypeScript, React Query) ──► Express API (/api/weather/*) ──► OpenWeatherMap
+        client-side cache (5 min)        ├── node-cache (30 min TTL)
+                                         ├── rate limit: 100 req / 15 min per IP
+                                         └── helmet security headers, CORS
+```
+
+The API key stays on the server; the browser only talks to the backend.
+Caching on both sides keeps the app fast and well within the free API quota.
 
 ## Tech Stack
 
-### Frontend
-- React 18 with TypeScript
-- Tailwind CSS for styling
-- Recharts for data visualization
-- Axios for API calls
-- React Query for data fetching and caching
+| Layer | Technology |
+|---|---|
+| Frontend | React 18, TypeScript, Tailwind CSS, Recharts, lucide-react |
+| Data fetching | TanStack React Query, Axios |
+| Backend | Node.js, Express, TypeScript |
+| Backend middleware | helmet, cors, express-rate-limit, node-cache |
+| Data | OpenWeatherMap (current weather, 5-day forecast, geocoding) |
+| Deployment | Docker, docker-compose |
 
-### Backend
-- Node.js with Express
-- OpenWeatherMap API integration
-- Environment configuration with dotenv
-- CORS enabled for frontend communication
+## API
+
+| Method | Endpoint | Returns |
+|---|---|---|
+| `GET` | `/api/weather/current?lat=&lon=` | Current conditions |
+| `GET` | `/api/weather/forecast?lat=&lon=` | 5-day / 3-hour forecast |
+| `GET` | `/api/weather/cities?query=` | Matching cities (up to 10) |
+| `GET` | `/health` | Health check |
 
 ## Getting Started
 
-### Prerequisites
-- Node.js 16+ and npm/yarn
-- OpenWeatherMap API key (get free at https://openweathermap.org/api)
+Requires Node.js 18+ and a free [OpenWeatherMap API key](https://openweathermap.org/api).
 
-### Installation
+```bash
+git clone https://github.com/karthikeya-kompella/weather-dashboard.git
+cd weather-dashboard
+```
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/karthikeya5258044/weather-dashboard.git
-   cd weather-dashboard
-   ```
+**Backend**
 
-2. **Set up Backend**
-   ```bash
-   cd server
-   npm install
-   cp .env.example .env
-   # Edit .env and add your OpenWeatherMap API key
-   npm run dev
-   ```
+```bash
+cd server
+npm install
+cp .env.example .env        # add OPENWEATHER_API_KEY
+npm run dev                 # http://localhost:5000
+```
 
-3. **Set up Frontend** (in a new terminal)
-   ```bash
-   cd client
-   npm install
-   npm start
-   ```
+**Frontend** (new terminal)
 
-4. **Access the Dashboard**
-   - Open http://localhost:3000 in your browser
+```bash
+cd client
+npm install
+cp .env.example .env        # REACT_APP_API_URL=http://localhost:5000/api
+npm start                   # http://localhost:3000
+```
+
+**Or with Docker**
+
+```bash
+OPENWEATHER_API_KEY=your_key docker compose up -d --build
+```
 
 ## Environment Variables
 
-**Server (.env)**
+| Where | Variable | Example |
+|---|---|---|
+| server | `OPENWEATHER_API_KEY` | your key |
+| server | `PORT` | `5000` |
+| server | `CLIENT_URL` | `http://localhost:3000` (CORS origin) |
+| client | `REACT_APP_API_URL` | `http://localhost:5000/api` |
+
+## Project Structure
+
 ```
-PORT=5000
-NODE_ENV=development
-OPENWEATHER_API_KEY=your_api_key_here
-CLIENT_URL=http://localhost:3000
+├── client/
+│   └── src/
+│       ├── components/   SearchBar, CurrentWeather, Forecast, Charts
+│       ├── hooks/        useWeatherData, useSearch (React Query)
+│       ├── services/     api.ts
+│       └── types/
+├── server/
+│   └── src/
+│       ├── routes/       weatherRoutes.ts
+│       ├── services/     weatherService.ts (OpenWeatherMap + cache)
+│       ├── middleware/   errorHandler.ts
+│       └── index.ts      Express app, security, rate limiting
+└── docker-compose.yml
 ```
 
-**Client (.env.local)**
-```
-REACT_APP_API_URL=http://localhost:5000/api
-```
+## Author
 
-## Docker Setup
-
-```bash
-docker-compose up -d
-```
-
-This will start both the backend and frontend services.
-
-## API Endpoints
-
-- `GET /api/weather/current?lat=40.7128&lon=-74.0060` - Current weather
-- `GET /api/weather/forecast?lat=40.7128&lon=-74.0060` - Forecast data
-- `GET /api/weather/cities?query=New` - Search cities
-
-## Features
-
-### Current Weather
-- Temperature and "feels like" temperature
-- Weather condition with icon
-- Humidity, pressure, wind speed
-- Visibility and cloud cover
-- Sunrise/Sunset times
-
-### Forecast
-- 7-day forecast with daily min/max temperatures
-- Hourly forecast for the next 48 hours
-- Precipitation probability
-- Wind speed and direction
-
-### Interactive Charts
-- Temperature trend line chart
-- Precipitation bar chart
-- Humidity visualization
-- Wind speed comparison
-
-## License
-
-MIT License - see LICENSE file for details
+**Karthikeya Kompella** — [GitHub](https://github.com/karthikeya-kompella) ·
+[LinkedIn](https://www.linkedin.com/in/karthikeyakompella/)
